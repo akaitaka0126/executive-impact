@@ -2,7 +2,7 @@
 
 経営者・管理職・事業責任者向けに、会議・定型業務・品質損失などに使われている経営資源を見える化し、業務改善やシステム導入の効果と投資効果を試算する PWA（ホーム画面に追加して使える Web アプリ）です。
 
-- 製品名：Arise-One Executive Impact Simulator／短縮名：Executive Impact／Edition：Executive／V1.0（内部の版番号 1.0.0）
+- 製品名：Arise-One Executive Impact Simulator／短縮名：Executive Impact／Edition：Executive／内部の版番号 1.1.0（V1.0 に起動画面と Copyright 表記を追加・2026-12-01）
 - 計算はすべて端末の中で行います。ログイン・外部 API・AI API・外部データベース・解析やトラッキングは使いません。入力内容は外部へ送りません。
 - 一度開けば、オフラインでも使えます。対応端末は iPhone / Android / iPad / PC で、スマートフォンの縦画面を優先しています。
 - 既存の **ROI Simulator（Standard Edition）とは別の独立した製品**です。既存アプリのファイルは一切変更していません。
@@ -48,10 +48,13 @@
 
 各画面の上のバーから、ホームとダッシュボード（ダッシュボードでは設定）へいつでも移れます。どの画面でも計算ボタンは無く、入力と同時に結果とグラフが変わります。
 
+- **起動画面**：アプリを起動すると、紹介画像（`img/splash.webp`）を約 2 秒全画面で見せてから、フェードアウトしてトップ画面になります。縦横比は保ち、余白はダークネイビー（`#081b39`）です。画面内の移動や、同じセッション内の読み直し（裏からの復帰・版の更新）では出しません（印は `sessionStorage` の `executive-impact.splash`）。画面の組み立ては表示中に裏で済ませます。
+- **Copyright**：全画面の最上段に `© 2026 Arise-One Inc. All Rights Reserved.`。`index.html` の 1 か所だけで管理しています（各画面には書かない）。
+
 ## 3. システム構成
 
 ```
-index.html … 骨組み（画面は js/app.js が組み立てる）
+index.html … 骨組み（起動画面・Copyright。画面の中身は js/app.js が組み立てる）
   ├ js/engine.js … Common Impact Engine（計算だけ。画面に依存しない・Node でも動く）
   ├ js/format.js … 表示の丸めと整形・コピー文（画面とコピーが同じ関数を使う）
   ├ js/ui.js     … 画面部品（数値欄＋スライダー・カード・横棒・縦棒・表・コピー）
@@ -60,6 +63,7 @@ css/app.css … 見た目（明るい色調・夕日の海の背景・白いパ�
 sw.js … Service Worker（版ごとのキャッシュ・キャッシュ優先）
 manifest.webmanifest … アプリ名・アイコン・全画面表示
 img/sunset-sea.webp … 背景（Koji 提供の夕日の海の写真）
+img/splash.webp … 起動画面（Koji 提供の Executive Impact 紹介画像・加工なし）
 icons/ … アプリアイコン（192 / 512 / maskable 512 / iOS 180 / favicon 32）
 tools/serve.py … 手元で動かす確認用サーバー（Python 標準ライブラリのみ）
 tools/make_assets.py … 背景とアイコンを作り直すスクリプト（Pillow）
@@ -147,3 +151,4 @@ node tests/e2e.test.js
 - データは端末の中だけにあり、ブラウザのサイトデータ削除や機種変更で消えます。複数案件の保存・切り替えは初期リリースの対象外です。
 - 初期値はすべて試算用の仮定値で、特定企業の実績値ではありません。
 - 背景の写真は Koji から提供されたものです。公開前に、Web での利用・再配布ができる写真か確認してください。
+- 起動画面の画像（Koji 提供）には人物が写っています。公開前に、画像の利用条件と、写っている人物の肖像の扱い（掲載の了承）を確認してください。

@@ -15,9 +15,15 @@
 <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
 <link rel="stylesheet" href="./css/app.css">
+<link rel="preload" as="image" href="./img/splash.webp">
+<!-- 起動画面は「起動」のときだけ。同じセッション内の読み直し（更新・復帰）では出さない（印は js/app.js の SPLASH_KEY） -->
+<script>try { if (sessionStorage.getItem('executive-impact.splash')) document.documentElement.classList.add('no-splash'); } catch (e) {}</script>
 </head>
 <body>
+<div id="splash" class="splash" role="img" aria-label="Arise-One Executive Impact 経営資源最適化シミュレーター"><img src="./img/splash.webp" alt="" decoding="async"></div>
 <div class="bg" aria-hidden="true"></div>
+<!-- Copyright（全画面共通・ここ 1 か所だけで管理する） -->
+<header class="copyright"><small>© 2026 Arise-One Inc. All Rights Reserved.</small></header>
 <div id="app"></div>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 <noscript><p style="padding:16px;background:#fff">このアプリは JavaScript を有効にしてお使いください。</p></noscript>

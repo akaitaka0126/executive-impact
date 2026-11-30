@@ -2,7 +2,7 @@
  * ROI Simulator の sw.js と同じ方式（版ごとのキャッシュ + キャッシュ優先）。名前と適用範囲は別にしてある。
  * ★アプリを更新したら VERSION を上げる（js/app.js の APP_VERSION と同じ値）。
  */
-const VERSION = '1.0.0';
+const VERSION = '1.1.0';
 const CACHE_PREFIX = 'executive-impact-';         // ROI Simulator（roi-simulator-*）や他アプリのキャッシュとは名前で分ける
 const CACHE_NAME = CACHE_PREFIX + VERSION;
 const ASSETS = [
@@ -15,6 +15,7 @@ const ASSETS = [
   './js/ui.js',
   './js/app.js',
   './img/sunset-sea.webp',
+  './img/splash.webp',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

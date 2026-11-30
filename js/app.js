@@ -9,9 +9,11 @@
   const h = U.h;
 
   /** ★更新したら sw.js の VERSION と同じ値にそろえる */
-  const APP_VERSION = '1.0.0';
+  const APP_VERSION = '1.1.0';
   /** 保存の名前（ROI Simulator の「roi-simulator.state」とは別） */
   const STORAGE_KEY = 'executive-impact.state';
+  /** 起動画面を出した印（sessionStorage・index.html の先頭の 1 行と同じ名前）。入力の保存とは別で、計算には使わない */
+  const SPLASH_KEY = 'executive-impact.splash';
   const SCHEMA = 1;
 
   // ===== 1. 保存（端末内の localStorage だけ・スキーマ版つき） =====
@@ -401,10 +403,37 @@
     });
   }
 
-  // ===== 6. 起動 =====
+  // ===== 6. 起動画面（約 2 秒表示してフェードアウト） =====
+  // 画面の組み立ては起動画面の裏で先に済ませる（下の render）。ここは消す時刻を決めるだけ。
+  // 同じセッションの読み直し（版の更新・端末が裏で読み直した復帰）では index.html の 1 行で最初から出さない。
+  // 画面内の移動（#/m01 など）は読み直しが起きないので、もともと出ない。
+  function runSplash() {
+    const el = document.getElementById('splash');
+    if (!el) return;
+    if (document.documentElement.classList.contains('no-splash')) { el.remove(); return; }
+    try { sessionStorage.setItem(SPLASH_KEY, '1'); } catch (e) { /* 印を残せなくても起動画面は出す */ }
+    const SHOW_MS = 2000;                                // 画像が出てからの表示時間
+    const LIMIT_MS = 4000;                               // 画像の読み込みが遅くても、開いてからこれ以上は待たせない
+    let done = false;
+    const hide = () => {
+      if (done) return;
+      done = true;
+      el.classList.add('is-hiding');
+      el.addEventListener('transitionend', () => el.remove(), { once: true });
+      setTimeout(() => el.remove(), 1000);               // transitionend が来ない環境でも必ず消す
+    };
+    const img = el.querySelector('img');
+    const shown = () => setTimeout(hide, Math.min(SHOW_MS, Math.max(0, LIMIT_MS - performance.now())));
+    if (img.complete) (img.naturalWidth ? shown() : hide());
+    else { img.addEventListener('load', shown, { once: true }); img.addEventListener('error', hide, { once: true }); }
+    setTimeout(hide, LIMIT_MS);
+  }
+
+  // ===== 7. 起動 =====
   window.addEventListener('hashchange', render);
   if (!routeFromHash()) history.replaceState(null, '', '#/' + state.lastRoute);   // 前回の画面から始める
   render();
+  runSplash();
   registerServiceWorker();
   window.ImpactApp = { APP_VERSION, STORAGE_KEY, get state() { return state; } };
 })();

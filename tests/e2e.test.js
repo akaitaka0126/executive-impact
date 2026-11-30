@@ -146,6 +146,14 @@ const click = sel => ev(`document.querySelector(${JSON.stringify(sel)}).click()`
 const bodyText = () => ev('document.body.innerText');
 const noBad = async () => { const t = await bodyText(); if (/NaN|Infinity|undefined/.test(t)) throw new Error('画面に NaN / Infinity / undefined'); };
 const clearAll = () => ev(`localStorage.removeItem('executive-impact.state')`);
+const COPYRIGHT = '© 2026 Arise-One Inc. All Rights Reserved.';
+/** 起動画面の今の様子（無ければ null） */
+const splashState = () => ev(`(() => { const s = document.getElementById('splash'); if (!s) return null; const cs = getComputedStyle(s);
+  return { shown: cs.display !== 'none', hiding: s.classList.contains('is-hiding'), opacity: Number(cs.opacity) }; })()`);
+/** 起動画面が消えるまで待つ */
+async function splashGone() { for (let i = 0; i < 100; i++) { if (!(await splashState())) return; await sleep(50); } throw new Error('起動画面が消えない'); }
+/** 「起動」の状態にする（同じセッションで出した印を消す） */
+const freshLaunch = () => ev(`sessionStorage.removeItem('executive-impact.splash')`);
 
 // ---------- 記録 ----------
 const results = [];
@@ -188,6 +196,56 @@ async function shot(name, width, height, mobile, scrollSel) {
     });
   }
 
+  await test('起動画面（約 2 秒・裏で画面を組み立て・縦横比を保つ・フェードアウト・再表示しない）', async () => {
+    await go(APP);
+    const a = await ev(`(() => { const s = document.getElementById('splash'); if (!s) return null; const i = s.querySelector('img'); const b = i.getBoundingClientRect(); const cs = getComputedStyle(s);
+      return { shown: cs.display !== 'none' && Number(cs.opacity) === 1, top: document.elementFromPoint(innerWidth / 2, innerHeight / 2) === i, bg: cs.backgroundColor,
+        fit: getComputedStyle(i).objectFit, nw: i.naturalWidth, nh: i.naturalHeight, bw: b.width, bh: b.height, vw: innerWidth, vh: innerHeight,
+        behind: document.querySelectorAll('.tile').length, flag: sessionStorage.getItem('executive-impact.splash') }; })()`);
+    ok(a, '起動画面が無い');
+    eq([a.shown, a.top, a.bg, a.fit, a.nw, a.nh], [true, true, 'rgb(8, 27, 57)', 'contain', 1086, 1448], '表示・最前面・余白の色・縦横比を保つ・画像');
+    ok(a.bw <= a.vw && a.bh <= a.vh, `画像の枠が画面からはみ出す ${a.bw}x${a.bh} > ${a.vw}x${a.vh}`);
+    const sc = Math.min(a.bw / a.nw, a.bh / a.nh);
+    eq(a.behind, 6, '起動画面の裏でホームが組み上がっている');
+    // 消える時刻を測る（開いた時点＝performance の 0 から）
+    let hideAt = null, goneAt = null, minOpacity = 1;
+    for (let i = 0; i < 120 && goneAt == null; i++) {
+      const s = await ev(`(() => { const s = document.getElementById('splash'); return { t: performance.now(), hiding: !!s && s.classList.contains('is-hiding'), gone: !s, op: s ? Number(getComputedStyle(s).opacity) : 0 }; })()`);
+      if (s.hiding && hideAt == null) hideAt = s.t;
+      if (s.hiding) minOpacity = Math.min(minOpacity, s.op);
+      if (s.gone) goneAt = s.t;
+      await sleep(40);
+    }
+    ok(hideAt != null && goneAt != null, 'フェードアウトしない');
+    ok(hideAt >= 1900 && hideAt <= 3000, `フェード開始 ${Math.round(hideAt)} ms`);
+    ok(goneAt - hideAt >= 300 && goneAt - hideAt <= 1200, `フェードの長さ ${Math.round(goneAt - hideAt)} ms`);
+    ok(minOpacity > 0 && minOpacity < 1, 'だんだん薄くなっていない（不透明度 ' + minOpacity + '）');
+    await route('m01'); await route('home');
+    eq(await splashState(), null, '画面内の移動で再表示');
+    await reload();
+    eq(await splashState(), null, '同じセッションの読み直し（更新・復帰）で再表示');
+    return `表示 ${Math.round(hideAt)} ms → フェード ${Math.round(goneAt - hideAt)} ms・画像 ${a.nw}×${a.nh} を ${Math.round(a.nw * sc)}×${Math.round(a.nh * sc)} で全体表示（余白 #081b39）`;
+  });
+
+  await test('Copyright（全画面の最上段・1 か所だけ・操作の妨げにならない）', async () => {
+    const out = [];
+    for (const r of ['home', 'm01', 'm02', 'm03', 'm04', 'm05', 'm06', 'settings']) {
+      await route(r);
+      const m = await ev(`(() => { const c = document.querySelectorAll('.copyright'); const b = c[0].getBoundingClientRect(); const t = document.querySelector('.topbar, .hero').getBoundingClientRect();
+        const s = getComputedStyle(c[0].querySelector('small'));
+        return { n: c.length, inApp: !!document.querySelector('#app .copyright'), text: c[0].textContent.trim(), top: Math.round(b.top), below: t.top >= b.bottom - 0.5, size: parseFloat(s.fontSize), lines: Math.round(b.height / parseFloat(s.lineHeight || 15)) }; })()`);
+      eq([m.n, m.inApp, m.text, m.top, m.below], [1, false, COPYRIGHT, 0, true], `${r}: 表記・位置`);
+      ok(m.size >= 10 && m.size <= 12, `${r}: 文字の大きさ ${m.size}px`);
+      out.push(r);
+    }
+    // 下へ送ったとき、上のバーは今までどおり画面の上に張り付く（Copyright は一緒に流れる）
+    await route('m02'); await ev('window.scrollTo(0, 600)'); await sleep(80);
+    const st = await ev(`({ bar: Math.round(document.querySelector('.topbar').getBoundingClientRect().top), cr: Math.round(document.querySelector('.copyright').getBoundingClientRect().bottom) })`);
+    eq([st.bar, st.cr <= 0], [0, true], '下へ送ったとき');
+    await route('home');                                   // 次の試験はホームから（最終使用画面から再開する仕様のため）
+    return `${out.length} 画面で最上段・上のバーの上・${COPYRIGHT}`;
+  });
+
   await test('ホーム画面（6 モジュール＋設定）', async () => {
     await go(APP);
     const r = await ev(`({ tiles: [...document.querySelectorAll('.tile')].map(t => t.dataset.route), settings: !!document.querySelector('.row-link[data-route=settings]'),
@@ -203,7 +261,7 @@ async function shot(name, width, height, mobile, scrollSel) {
     const r = await ev(`(async () => ({ controlled: !!navigator.serviceWorker.controller, scope: (await navigator.serviceWorker.getRegistration()).scope,
       n: (await (await caches.open('executive-impact-${VER}')).keys()).length, keys: await caches.keys() }))()`);
     ok(r.controlled, '画面を制御していない'); ok(r.scope.endsWith('/executive-impact/'), '適用範囲: ' + r.scope);
-    eq(r.n, 14, 'キャッシュしたファイル数');
+    eq(r.n, 15, 'キャッシュしたファイル数（起動画面の画像を含む）');
     return `適用範囲 /executive-impact/・${r.n} ファイル`;
   });
 
@@ -374,12 +432,15 @@ async function shot(name, width, height, mobile, scrollSel) {
     await cdp.send('Browser.close').catch(() => {}); await Promise.race([exited, sleep(8000)]); cdp.close(); stopChrome();
     await startChrome(); await connect();
     await go(APP);
+    const sp = await splashState();
+    ok(sp && sp.shown, 'ブラウザを起動し直したのに起動画面が出ない');
+    await splashGone();
     const r = await ev(`({ hash: location.hash, sel: window.ImpactApp.state.selection, company: window.ImpactApp.state.settings.company })`);
     eq(r.hash, '#/m02', '最終使用画面');
     eq((await field('perWeek')).text, '5', '再起動後の入力');
     eq([r.sel.m03, r.sel.m04, r.company], [true, true, '例示株式会社'], '集計対象・企業名');
     await typeKey('perWeek', '4'); await blur();
-    return '画面遷移・ブラウザ再起動の後も保持・#/m02 から再開';
+    return '画面遷移・ブラウザ再起動の後も保持・#/m02 から再開（再起動時は起動画面が出る）';
   });
 
   await test('保存データ破損 → 安全に初期状態', async () => {
@@ -402,7 +463,7 @@ async function shot(name, width, height, mobile, scrollSel) {
     for (const r of ['home', 'm01', 'm02', 'm03', 'm04', 'm05', 'm06', 'settings']) {
       await route(r); await sleep(80);
       const m = await ev(`({ sw: document.documentElement.scrollWidth, iw: window.innerWidth,
-        over: [...document.querySelectorAll('.card, .hbar, .field, .panel, .tile, .col')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.className + ':' + e.scrollWidth + '>' + e.clientWidth) })`);
+        over: [...document.querySelectorAll('.copyright, .card, .hbar, .field, .panel, .tile, .col')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.className + ':' + e.scrollWidth + '>' + e.clientWidth) })`);
       ok(m.sw <= m.iw, `${r}: 横スクロール ${m.sw} > ${m.iw}`); eq(m.over, [], `${r}: はみ出し`);
       await noBad(); out.push(r);
     }
@@ -414,7 +475,11 @@ async function shot(name, width, height, mobile, scrollSel) {
   await test('オフラインで計算できる（配信サーバーを止めて開き直す）', async () => {
     await stopServer();
     await cdp.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-    await go(APP + '#/m02'); await reload();
+    await go(APP + '#/m02'); await freshLaunch(); await reload();
+    const sp = await ev(`(() => { const s = document.getElementById('splash'); const i = s && s.querySelector('img'); return s ? { shown: getComputedStyle(s).display !== 'none', w: i.naturalWidth } : null; })()`);
+    eq(sp, { shown: true, w: 1086 }, 'オフラインの起動画面（画像が出る）');
+    eq(await ev(`document.querySelector('.copyright').textContent.trim()`), COPYRIGHT, 'オフラインの Copyright');
+    await splashGone();
     eq(pick(await cards(), ['年間会議コスト']), ['1,500'], 'オフラインの M02');
     await typeKey('perWeek', '8'); await blur();
     eq(pick(await cards(), ['年間会議コスト']), ['3,000'], 'オフラインで再計算');
@@ -423,7 +488,7 @@ async function shot(name, width, height, mobile, scrollSel) {
     await typeKey('perWeek', '4'); await blur();
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
     await startServer();
-    return 'サーバー停止・通信遮断でも表示・計算・背景とも正常';
+    return 'サーバー停止・通信遮断でも起動画面・Copyright・表示・計算・背景とも正常';
   });
 
   await test('アプリ更新後に新しい版になる（古いキャッシュは自分の分だけ消える）', async () => {
@@ -432,6 +497,7 @@ async function shot(name, width, height, mobile, scrollSel) {
     let v = '';
     for (let i = 0; i < 40; i++) { await sleep(250); try { v = await ev(`window.ImpactApp && window.ImpactApp.APP_VERSION`); if (v === nextVersion) break; } catch (e) { /* 読み直し中 */ } }
     eq(v, nextVersion, '表示中の版');
+    eq(await splashState(), null, '版の更新で自動に読み直したとき、起動画面は出ない');
     const keys = (await ev('caches.keys()')).sort();
     ok(keys.includes(`executive-impact-${nextVersion}`) && !keys.includes(`executive-impact-${VER}`), 'キャッシュ: ' + keys.join(', '));
     if (HAS_ROI) ok(keys.some(k => k.startsWith('roi-simulator-')), 'ROI Simulator のキャッシュまで消えた');
@@ -474,14 +540,21 @@ async function shot(name, width, height, mobile, scrollSel) {
     await sleep(100);
     const out = [];
     for (const [name, r, w, hgt, mobile, sel] of [
-      ['phone-home', 'home', 390, 844, true], ['phone-m02', 'm02', 390, 844, true, '#app .panel:nth-of-type(3)'], ['phone-m03-results', 'm03', 390, 844, true, '.cards'],
+      ['phone-home', 'home', 390, 844, true], ['phone-m01-top', 'm01', 390, 844, true], ['phone-m02', 'm02', 390, 844, true, '#app .panel:nth-of-type(3)'], ['phone-m03-results', 'm03', 390, 844, true, '.cards'],
       ['phone-m06', 'm06', 390, 844, true], ['phone-m06-metrics', 'm06', 390, 844, true, '.cards.cols3'], ['phone-m06-charts', 'm06', 390, 844, true, '.cols'],
       ['phone-m05', 'm05', 390, 844, true, '.cards'], ['tablet-home', 'home', 820, 1180, true], ['pc-m06', 'm06', 1280, 800, false, '.cards.cols3']]) {
       await route(r);
       const m = await shot(name, w, hgt, mobile, sel);
       ok(m.sw <= m.iw, `${name} で横スクロール`); out.push(name);
     }
-    await phone();
+    // 起動画面（スマホ縦・PC 横）
+    await phone(); await freshLaunch(); await reload();
+    for (const [name, w, hgt, mobile] of [['phone-splash', 390, 844, true], ['pc-splash', 1280, 800, false]]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: w, height: hgt, deviceScaleFactor: mobile ? 2 : 1, mobile });
+      const { data } = await cdp.send('Page.captureScreenshot', { format: 'png' });
+      fs.writeFileSync(path.join(SHOTS, name + '.png'), Buffer.from(data, 'base64')); out.push(name);
+    }
+    await phone(); await splashGone();
     return out.length + ' 枚';
   });
 
