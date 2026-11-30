@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Arise-One Executive Impact Simulator",
+  "short_name": "Executive Impact",
+  "description": "経営資源最適化シミュレーター（Executive Edition）。会議・定型業務・品質損失の改善効果と投資効果を端末内で試算します。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f7e6d2",
+  "theme_color": "#f7e6d2",
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

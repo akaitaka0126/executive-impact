@@ -1,0 +1,316 @@
+/* Executive Impact — 見た目
+ * 方針: 明るい色調。背景は夕日の海の写真に白い薄幕をかけ、内容は白いパネルにネイビーの文字。
+ * 改善効果は緑、損失・マイナスは赤。アニメーションは使わない。
+ * スライダー・数値欄・カードの形は ROI Simulator の css/app.css を基に調整した。
+ */
+:root {
+  --navy: #1b365d;
+  --navy-2: #2b5288;
+  --text: #15263b;
+  --sub: #55667a;
+  --line: #dbe2ea;
+  --soft: #f3f6f9;
+  --panel: rgba(255, 255, 255, 0.95);
+  --good: #17885a;
+  --bad: #c62828;
+  --orange: #e8891c;
+  --gray: #8996a4;
+  --track: #d7dfe7;
+  --warm: #f3a03b;
+  --radius: 14px;
+  --font: "BIZ UDPGothic", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Noto Sans CJK JP",
+          "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: var(--font);
+  color: var(--text);
+  background: #f6d9b8;
+  line-height: 1.5;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; }
+
+/* 背景（夕日の海）。iOS は background-attachment: fixed が効かないので固定要素で敷く */
+.bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.30) 0%, rgba(255, 255, 255, 0.12) 40%, rgba(255, 248, 240, 0.42) 100%),
+    #f6d9b8 url("../img/sunset-sea.webp") center 45% / cover no-repeat;
+}
+
+.wrap { max-width: 720px; margin: 0 auto; padding: 0 16px calc(28px + env(safe-area-inset-bottom)); }
+
+/* ---------- 上のバー（各画面） ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid rgba(27, 54, 93, 0.12);
+  padding: env(safe-area-inset-top) 0 0;
+  -webkit-backdrop-filter: saturate(1.4) blur(8px);
+  backdrop-filter: saturate(1.4) blur(8px);
+}
+.topbar-inner {
+  max-width: 720px;
+  margin: 0 auto;
+  height: 54px;
+  padding: 0 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 8px;
+}
+.topbar-title { text-align: center; font-weight: 700; font-size: 15px; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nav-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 9px;
+  border: 1px solid #c9d4e0;
+  background: #ffffff;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.nav-btn.primary { background: var(--navy); color: #ffffff; border-color: var(--navy); }
+a.nav-btn { display: inline-flex; align-items: center; text-decoration: none; }
+
+/* ---------- ホーム ---------- */
+.hero {
+  margin: calc(22px + env(safe-area-inset-top)) 0 16px;
+  padding: 20px 20px 16px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 24px rgba(27, 54, 93, 0.16);
+}
+.hero .brand { font-size: 12px; font-weight: 700; letter-spacing: 0.18em; color: var(--warm); }
+.hero h1 { margin: 6px 0 2px; font-size: 30px; line-height: 1.15; color: var(--navy); letter-spacing: 0.01em; }
+.hero .ja { font-size: 15px; font-weight: 700; color: #2c4466; letter-spacing: 0.06em; }
+.hero .edition { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--sub); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tile {
+  display: block;
+  text-decoration: none;
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 14px;
+  padding: 14px 14px 13px;
+  box-shadow: 0 2px 10px rgba(27, 54, 93, 0.12);
+  min-width: 0;
+}
+.tile svg { width: 26px; height: 26px; color: var(--navy); display: block; }
+.tile .en { margin-top: 10px; font-size: 15.5px; font-weight: 700; color: var(--navy); line-height: 1.25; }
+.tile .jp { margin-top: 2px; font-size: 12.5px; color: var(--sub); }
+.tile .val { margin-top: 8px; font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.tile .val b { color: var(--good); font-size: 13.5px; }
+.tile .val b.neg { color: var(--bad); }
+.tile.dash { background: linear-gradient(135deg, rgba(27, 54, 93, 0.95), rgba(43, 82, 136, 0.95)); border-color: transparent; }
+.tile.dash svg, .tile.dash .en { color: #ffffff; }
+.tile.dash .jp, .tile.dash .val { color: #d6e2f1; }
+.row-link {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 12px; padding: 14px 16px; border-radius: 14px;
+  background: var(--panel); color: var(--navy); text-decoration: none; font-weight: 700; font-size: 14.5px;
+  box-shadow: 0 2px 10px rgba(27, 54, 93, 0.12);
+}
+.row-link svg { width: 26px; height: 26px; flex: none; }
+.row-link small { color: var(--sub); font-weight: 400; font-size: 12px; display: block; margin-top: 2px; }
+.footer-sign { text-align: center; font-size: 12px; color: #3b4e66; margin: 18px 0 4px; letter-spacing: 0.04em; }
+
+/* ---------- パネル ---------- */
+.panel {
+  background: var(--panel);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  border-radius: var(--radius);
+  box-shadow: 0 2px 10px rgba(27, 54, 93, 0.12);
+  padding: 18px 16px;
+  margin: 14px 0;
+}
+.panel h2 {
+  margin: 0 0 14px;
+  padding-left: 10px;
+  border-left: 4px solid var(--navy);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+}
+.panel h3 { margin: 18px 0 10px; font-size: 14px; color: var(--navy); }
+.h-note { font-size: 12px; font-weight: 400; color: var(--sub); letter-spacing: 0; margin-left: 6px; }
+.intro { font-size: 13px; color: var(--sub); margin: 14px 2px 0; line-height: 1.7; background: rgba(255, 255, 255, 0.82); border-radius: 10px; padding: 10px 12px; }
+.lead { font-size: 13px; color: var(--sub); margin: -6px 0 12px; line-height: 1.65; }
+
+/* ---------- 入力 ---------- */
+.fields { display: flex; flex-direction: column; gap: 16px; }
+.field { padding-bottom: 14px; border-bottom: 1px solid #e7ecf1; }
+.field:last-child { padding-bottom: 0; border-bottom: 0; }
+.field-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+.field-label { font-size: 14px; font-weight: 700; line-height: 1.35; }
+.num {
+  display: flex; align-items: center; height: 44px;
+  background: #ffffff; border: 1px solid #c4d0dc; border-radius: 10px; padding-right: 10px;
+}
+.num:focus-within, .text-input:focus { border-color: var(--navy-2); outline: 2px solid rgba(43, 82, 136, 0.18); }
+.num input {
+  width: 6.8em; min-width: 0; height: 100%; border: 0; background: transparent; padding: 0 6px 0 10px;
+  font-size: 18px; font-weight: 700; text-align: right; color: var(--text); font-variant-numeric: tabular-nums; outline: none;
+}
+.num .unit { min-width: 2.4em; font-size: 12.5px; font-weight: 700; color: var(--sub); white-space: nowrap; }
+.field.invalid .num { border-color: var(--bad); }
+.field-meta { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.7; }
+.badge.common { background: #e6eef8; color: var(--navy-2); }
+.badge.custom { background: #fff1de; color: #a45a00; }
+.link-btn { border: 0; background: none; color: var(--navy-2); font-size: 12px; font-weight: 700; text-decoration: underline; cursor: pointer; padding: 2px 0; }
+.field-error { margin: 6px 0 0; font-size: 12px; font-weight: 700; color: var(--bad); }
+.field-hint { margin: 6px 0 0; font-size: 12px; color: var(--sub); line-height: 1.55; }
+
+.range {
+  -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 38px; margin: 6px 0 0;
+  background: transparent; cursor: pointer; --pct: 0%;
+}
+.range:focus { outline: none; }
+.range:focus-visible { outline: 2px solid rgba(43, 82, 136, 0.35); outline-offset: 2px; border-radius: 8px; }
+.range::-webkit-slider-runnable-track {
+  height: 8px; border-radius: 4px;
+  background: linear-gradient(to right, var(--navy-2) 0, var(--navy-2) var(--pct), var(--track) var(--pct), var(--track) 100%);
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%;
+  background: #ffffff; border: 3px solid var(--navy-2); box-shadow: 0 1px 4px rgba(27, 54, 93, 0.3);
+}
+.range::-moz-range-track { height: 8px; border-radius: 4px; background: var(--track); }
+.range::-moz-range-progress { height: 8px; border-radius: 4px; background: var(--navy-2); }
+.range::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #ffffff; border: 3px solid var(--navy-2); }
+.range-scale { display: flex; justify-content: space-between; font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums; }
+
+.text-input {
+  width: 100%; height: 44px; padding: 0 12px; font-size: 16px; color: var(--text);
+  background: #ffffff; border: 1px solid #c4d0dc; border-radius: 10px;
+}
+.text-label { display: block; font-size: 13.5px; font-weight: 700; margin: 0 0 6px; }
+.text-row + .text-row { margin-top: 12px; }
+
+/* 切り替え（チェック） */
+.check {
+  display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border: 1px solid var(--line);
+  border-radius: 10px; background: #ffffff; cursor: pointer; font-size: 14px; font-weight: 700;
+}
+.check input { width: 22px; height: 22px; margin: 0; flex: none; accent-color: var(--navy-2); }
+.check .sub { display: block; font-size: 12px; font-weight: 400; color: var(--sub); margin-top: 2px; }
+.check > span { min-width: 0; }
+.check .val { margin-left: auto; max-width: 48%; text-align: right; font-size: 13px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; color: var(--good); }
+.check .val.neg { color: var(--bad); }
+.checks { display: flex; flex-direction: column; gap: 8px; }
+.seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--soft); padding: 4px; border-radius: 11px; border: 1px solid var(--line); }
+.seg button { height: 40px; border-radius: 8px; border: 0; background: transparent; color: var(--sub); font-weight: 700; font-size: 13.5px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: #ffffff; color: var(--navy); box-shadow: 0 1px 3px rgba(27, 54, 93, 0.18); }
+
+/* M03 のカテゴリー */
+.cat { border: 1px solid var(--line); border-radius: 12px; padding: 12px; background: #ffffff; }
+.cat + .cat { margin-top: 10px; }
+.cat.off .fields { opacity: 0.45; }
+.cat .check { border: 0; padding: 0 0 10px; }
+
+/* ---------- 結果カード ---------- */
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.card { container-type: inline-size; min-width: 0; background: #ffffff; border: 1px solid var(--line); border-radius: 12px; padding: 12px 12px 13px; }
+.card.wide { grid-column: 1 / -1; }
+.card-label { font-size: 12px; font-weight: 700; color: var(--sub); line-height: 1.35; min-height: 2.7em; }
+.card-value { margin-top: 4px; display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 4px; min-width: 0; }
+.card-num {
+  font-size: clamp(14px, calc(100cqi / (var(--len, 5) * 0.62 + 1.6)), 30px);
+  font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; letter-spacing: -0.01em;
+  overflow-wrap: anywhere; min-width: 0; color: var(--navy);
+}
+.card-unit { font-size: 12.5px; font-weight: 700; color: var(--sub); }
+.card[data-tone="pos"] .card-num { color: var(--good); }
+.card[data-tone="neg"] .card-num { color: var(--bad); }
+
+/* ---------- 横棒グラフ（負の値は 0 の線から左へ） ---------- */
+.hbars { display: flex; flex-direction: column; gap: 12px; }
+.hbar-label { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
+.hbar-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; }
+.hbar-track { position: relative; height: 16px; border-radius: 4px; background: #edf1f5; overflow: hidden; min-width: 40px; }
+.hbar-fill { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.hbar-zero { position: absolute; top: -2px; bottom: -2px; width: 2px; background: #6c7a89; }
+.hbar-value { max-width: 12em; text-align: right; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.hbar-value .u { font-size: 11px; color: var(--sub); margin-left: 3px; }
+.c-good { background: var(--good); }
+.c-bad { background: var(--bad); }
+.c-gray { background: var(--gray); }
+.c-orange { background: var(--orange); }
+.c-navy { background: var(--navy-2); }
+
+/* 累積（縦棒・負の値は 0 の線より下） */
+.cols { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; align-items: stretch; }
+.col { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.col-area { position: relative; width: 100%; height: 170px; }
+.col-bar { position: absolute; left: 18%; right: 18%; border-radius: 3px; }
+.col-zero { position: absolute; left: 0; right: 0; height: 2px; background: #6c7a89; }
+.col-val { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; text-align: center; line-height: 1.2; min-height: 2.4em; overflow-wrap: anywhere; }
+.col-label { font-size: 11.5px; color: var(--sub); margin-top: 4px; white-space: nowrap; }
+
+/* 表 */
+.table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.grid { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+table.grid th, table.grid td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+table.grid th:first-child, table.grid td:first-child { text-align: left; white-space: normal; }
+table.grid thead th { color: var(--sub); font-weight: 700; font-size: 11.5px; }
+table.grid td.pos { color: var(--good); font-weight: 700; }
+table.grid td.neg { color: var(--bad); font-weight: 700; }
+table.grid tr.off td { color: #9aa6b2; }
+table.grid.scenario { table-layout: fixed; }
+table.grid.scenario th:first-child { width: 34%; }
+table.grid.scenario td { white-space: normal; overflow-wrap: anywhere; }
+table.grid.scenario td:first-child { font-weight: 700; color: var(--sub); font-size: 12px; }
+.rank { list-style: none; margin: 0; padding: 0; }
+.rank li { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.rank li b { font-variant-numeric: tabular-nums; }
+
+/* 警告・お知らせ */
+.notice { border-radius: 10px; padding: 11px 12px; font-size: 13px; line-height: 1.65; margin: 8px 0; }
+.notice.info { background: #eef4fb; color: #24456f; }
+.notice.warn { background: #fff5e5; color: #7a4a00; border: 1px solid #f1d29d; }
+.notice.strong { background: #fdecec; color: #8f1c1c; border: 1px solid #f2b8b8; font-weight: 700; }
+.empty { text-align: center; padding: 26px 12px; color: var(--sub); font-size: 14px; line-height: 1.7; }
+.empty b { color: var(--navy); }
+
+/* ボタン */
+.actions { display: grid; grid-template-columns: 1fr 1.6fr; gap: 10px; margin: 6px 0 14px; }
+.btn { height: 50px; border-radius: 12px; font-size: 15px; font-weight: 700; letter-spacing: 0.03em; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.btn-primary { background: var(--navy); color: #ffffff; border: 1px solid var(--navy); }
+.btn-primary:active { background: #12284a; }
+.btn-secondary { background: #ffffff; color: var(--text); border: 1px solid #b9c6d3; }
+.btn-danger { background: #ffffff; color: var(--bad); border: 1px solid #e3a3a3; width: 100%; }
+
+/* 注意事項 */
+.notes { background: rgba(255, 255, 255, 0.9); border-radius: var(--radius); padding: 14px 16px; font-size: 12.5px; line-height: 1.75; color: #34495d; margin: 14px 0; }
+.notes p { margin: 0 0 8px; }
+.notes p:last-child { margin-bottom: 0; }
+.notes .meta { color: var(--sub); font-size: 11.5px; }
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
+  max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 10px; background: var(--navy); color: #ffffff;
+  font-size: 14px; font-weight: 700; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.25); z-index: 20;
+}
+.toast.error { background: var(--bad); }
+
+@media (min-width: 760px) {
+  .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .cards.cols3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .panel { padding: 22px; }
+  .hero h1 { font-size: 36px; }
+}
