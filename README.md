@@ -6,6 +6,7 @@
 - 計算はすべて端末の中で行います。ログイン・外部 API・AI API・外部データベース・解析やトラッキングは使いません。入力内容は外部へ送りません。
 - 一度開けば、オフラインでも使えます。対応端末は iPhone / Android / iPad / PC で、スマートフォンの縦画面を優先しています。
 - 既存の **ROI Simulator（Standard Edition）とは別の独立した製品**です。既存アプリのファイルは一切変更していません。
+- **公開 URL: https://akaitaka0126.github.io/executive-impact/** （GitHub `akaitaka0126/executive-impact`・2026-11-30 公開）
 
 | 文書 | 内容 |
 |---|---|
@@ -95,7 +96,7 @@ python tools/serve.py
 
 ## 6. HTTPS 環境へ配備する（GitHub Pages の例）
 
-> **本番公開は承認を得てから行います（指示書 23 章）。** まだ公開していません。
+> 2026-11-30 に Koji の承認を得て公開済み。以下は手順の記録です。
 
 1. GitHub で新しいリポジトリ `executive-impact` を **Public** で作る（ROI Simulator とは別のリポジトリ）
 2. このフォルダを push する
